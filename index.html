@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendar</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <!-- Custom Tailwind Config -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            dark: {
+              bg: '#0f0f0f',
+              card: '#1a1a1a',
+              border: '#2a2a2a',
+              hover: '#252525',
+              text: '#e5e5e5',
+              muted: '#888888'
+            },
+            category: {
+              work: '#3B82F6',
+              personal: '#10B981',
+              health: '#F59E0B',
+              project: '#8B5CF6'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+</head>
+<body class="dark bg-dark-bg text-dark-text min-h-screen">
+
+  <div id="app" class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar collapsed">
+      <div class="sidebar-content">
+        <!-- Logo -->
+        <div class="sidebar-item logo">
+          <span class="icon"><i data-lucide="calendar-days"></i></span>
+          <span class="label">Calendar</span>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a href="#" class="sidebar-item" data-view="analytics">
+            <span class="icon"><i data-lucide="bar-chart-3"></i></span>
+            <span class="label">Analytics</span>
+          </a>
+          <a href="#" class="sidebar-item" data-view="categories">
+            <span class="icon"><i data-lucide="tag"></i></span>
+            <span class="label">Categories</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a href="#" class="sidebar-item" id="settings-btn">
+            <span class="icon"><i data-lucide="settings"></i></span>
+            <span class="label">Settings</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+
+      <!-- Header -->
+      <header class="header">
+        <div class="flex items-center gap-4">
+          <button id="sidebar-toggle" class="btn-icon">
+            <i data-lucide="menu"></i>
+          </button>
+          <h1 id="current-month" class="text-xl font-semibold">February 2026</h1>
+          <span id="date-range" class="text-dark-muted text-sm"></span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="nav-group">
+            <button id="prev-btn" class="btn-icon">
+              <i data-lucide="chevron-left"></i>
+            </button>
+            <button id="today-btn" class="btn-secondary">Today</button>
+            <button id="next-btn" class="btn-icon">
+              <i data-lucide="chevron-right"></i>
+            </button>
+          </div>
+
+          <div class="view-toggle">
+            <button class="view-btn" data-view="day">Day</button>
+            <button class="view-btn active" data-view="week">Week</button>
+            <button class="view-btn" data-view="month">Month</button>
+          </div>
+
+          <button id="add-event-btn" class="btn-primary">
+            <i data-lucide="plus"></i>
+            <span>Add Event</span>
+          </button>
+
+          <div class="relative">
+            <button id="menu-btn" class="btn-icon">
+              <i data-lucide="more-vertical"></i>
+            </button>
+            <div id="menu-dropdown" class="dropdown hidden">
+              <button class="dropdown-item" id="download-btn">
+                <i data-lucide="download"></i>
+                <span>Download Data</span>
+              </button>
+              <button class="dropdown-item" id="upload-btn">
+                <i data-lucide="upload"></i>
+                <span>Upload Data</span>
+              </button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" id="theme-toggle">
+                <i data-lucide="moon"></i>
+                <span>Toggle Theme</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Calendar Grid -->
+      <div id="calendar-container" class="flex-1 overflow-auto p-4">
+        <div id="calendar-grid" class="calendar-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Analytics View -->
+      <div id="analytics-view" class="analytics-view" style="display: none;">
+        <div class="analytics-header">
+          <h2>Analytics</h2>
+          <div class="period-toggle">
+            <button class="period-btn active" data-period="week">Week</button>
+            <button class="period-btn" data-period="month">Month</button>
+          </div>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="stat-cards">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i data-lucide="clock"></i></div>
+            <div class="stat-content">
+              <div class="stat-value" id="stat-total-hours">0h</div>
+              <div class="stat-label">Total Hours <span class="stat-period">This Week</span></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon purple"><i data-lucide="calendar-check"></i></div>
+            <div class="stat-content">
+              <div class="stat-value" id="stat-events-count">0</div>
+              <div class="stat-label">Events <span class="stat-period">This Week</span></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green"><i data-lucide="trophy"></i></div>
+            <div class="stat-content">
+              <div class="stat-value" id="stat-top-category">-</div>
+              <div class="stat-label">Top Category</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange"><i data-lucide="timer"></i></div>
+            <div class="stat-content">
+              <div class="stat-value" id="stat-tracked-hours">0h</div>
+              <div class="stat-label">Tracked Time <span class="stat-period">This Week</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-row">
+          <div class="chart-card daily-chart-card">
+            <div class="chart-header">
+              <h3>Daily Hours</h3>
+            </div>
+            <div class="chart-body">
+              <canvas id="daily-chart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card category-chart-card">
+            <div class="chart-header">
+              <h3>By Category</h3>
+            </div>
+            <div class="chart-body category-chart-body">
+              <canvas id="category-chart"></canvas>
+              <div id="category-legend" class="category-legend"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="activity-card">
+          <div class="activity-header">
+            <h3>Recent Activity</h3>
+          </div>
+          <div id="recent-activity" class="activity-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Drawer (Favorites + Recorder) -->
+      <div id="task-drawer" class="task-drawer">
+        <div class="drawer-handle" id="drawer-toggle">
+          <div class="handle-bar"></div>
+          <span class="drawer-title">Favorites & Recorder</span>
+          <div class="drawer-actions">
+            <button id="theme-toggle-small" class="btn-icon-small">
+              <i data-lucide="moon"></i>
+            </button>
+            <button id="menu-btn-small" class="btn-icon-small">
+              <i data-lucide="more-vertical"></i>
+            </button>
+          </div>
+        </div>
+        <div class="drawer-content drawer-split">
+          <!-- Favorites Section -->
+          <div class="drawer-section favorites-section">
+            <div class="section-label">Favorites</div>
+            <div id="task-list" class="task-list">
+              <!-- Favorites populated by JS -->
+            </div>
+            <button id="new-task-btn" class="new-task-btn">
+              <i data-lucide="plus"></i>
+            </button>
+          </div>
+
+          <!-- Recorder Section -->
+          <div class="drawer-section recorder-section">
+            <div class="section-label">Recorder</div>
+            <div id="recorder" class="recorder">
+              <div class="recorder-player">
+                <!-- Left: Category dot -->
+                <div class="recorder-left">
+                  <select id="recorder-category" class="recorder-category-dot">
+                    <!-- Populated by JS -->
+                  </select>
+                </div>
+
+                <!-- Middle: Title, Notes, Progress -->
+                <div class="recorder-middle">
+                  <input type="text" id="recorder-name" class="recorder-title" placeholder="What are you working on?">
+                  <input type="text" id="recorder-notes" class="recorder-notes" placeholder="Click to add notes...">
+                  <div class="recorder-progress">
+                    <div id="recorder-bar" class="recorder-bar"></div>
+                  </div>
+                </div>
+
+                <!-- Right: Controls -->
+                <div class="recorder-right">
+                  <button id="recorder-play" class="recorder-play-btn">
+                    <i data-lucide="play"></i>
+                  </button>
+                  <span id="recorder-time" class="recorder-time">00:00:00</span>
+                  <button id="recorder-stop" class="recorder-stop-btn" disabled>
+                    Stop
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Event Modal -->
+  <div id="event-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">New Event</h2>
+        <button class="btn-icon modal-close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="event-form" class="modal-body">
+        <div class="form-group">
+          <label for="event-title">Title</label>
+          <input type="text" id="event-title" placeholder="Event title" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="event-date">Date</label>
+            <input type="date" id="event-date" required>
+          </div>
+          <div class="form-group">
+            <label for="event-start">Start</label>
+            <input type="time" id="event-start" required>
+          </div>
+          <div class="form-group">
+            <label for="event-end">End</label>
+            <input type="time" id="event-end" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="event-category">Category</label>
+          <select id="event-category">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="event-recurring">Repeat</label>
+          <select id="event-recurring">
+            <option value="none">Does not repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="event-notes">Notes</label>
+          <textarea id="event-notes" rows="3" placeholder="Add notes..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="delete-event-btn" class="btn-danger hidden">
+            <i data-lucide="trash-2"></i>
+            Delete
+          </button>
+          <div class="footer-spacer"></div>
+          <button type="button" class="btn-secondary modal-close">Cancel</button>
+          <button type="submit" class="btn-primary">Save Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Favorite Modal -->
+  <div id="task-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="task-modal-title">New Favorite</h2>
+        <button class="btn-icon modal-close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="task-form" class="modal-body">
+        <div class="form-group">
+          <label for="task-title">Name</label>
+          <input type="text" id="task-title" placeholder="e.g. Gym, Weekly Review" required>
+        </div>
+
+        <div class="form-group">
+          <label for="task-category">Category</label>
+          <select id="task-category">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Assign to Days</label>
+          <div class="day-checkboxes">
+            <label class="day-checkbox">
+              <input type="checkbox" name="task-days" value="mon">
+              <span>Mon</span>
+            </label>
+            <label class="day-checkbox">
+              <input type="checkbox" name="task-days" value="tue">
+              <span>Tue</span>
+            </label>
+            <label class="day-checkbox">
+              <input type="checkbox" name="task-days" value="wed">
+              <span>Wed</span>
+            </label>
+            <label class="day-checkbox">
+              <input type="checkbox" name="task-days" value="thu">
+              <span>Thu</span>
+            </label>
+            <label class="day-checkbox">
+              <input type="checkbox" name="task-days" value="fri">
+              <span>Fri</span>
+            </label>
+            <label class="day-checkbox">
+              <input type="checkbox" name="task-days" value="sat">
+              <span>Sat</span>
+            </label>
+            <label class="day-checkbox">
+              <input type="checkbox" name="task-days" value="sun">
+              <span>Sun</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="task-duration">Default Duration (minutes)</label>
+          <input type="number" id="task-duration" value="60" min="15" step="15">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="delete-task-btn" class="btn-danger hidden">
+            <i data-lucide="trash-2"></i>
+            Delete
+          </button>
+          <div class="footer-spacer"></div>
+          <button type="button" class="btn-secondary modal-close">Cancel</button>
+          <button type="submit" class="btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button class="btn-icon modal-close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="setting-start-hour">Default Start Hour</label>
+          <select id="setting-start-hour">
+            <option value="0">12:00 AM (Midnight)</option>
+            <option value="5">5:00 AM</option>
+            <option value="6">6:00 AM</option>
+            <option value="7">7:00 AM</option>
+            <option value="8">8:00 AM</option>
+            <option value="9">9:00 AM</option>
+          </select>
+          <small class="form-hint">Calendar will scroll to this hour on load</small>
+        </div>
+
+        <div class="form-group">
+          <label for="setting-week-start">Week Starts On</label>
+          <select id="setting-week-start">
+            <option value="monday">Monday</option>
+            <option value="sunday">Sunday</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Theme</label>
+          <div class="theme-toggle-group">
+            <button type="button" class="theme-option" data-theme="dark">
+              <i data-lucide="moon"></i>
+              Dark
+            </button>
+            <button type="button" class="theme-option" data-theme="light">
+              <i data-lucide="sun"></i>
+              Light
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <button type="button" id="manage-categories-btn" class="btn-secondary" style="width: 100%;">
+          <i data-lucide="tag"></i>
+          Manage Categories
+        </button>
+
+        <div class="settings-divider"></div>
+
+        <div class="settings-danger-zone">
+          <div class="danger-zone-label">Danger Zone</div>
+          <button type="button" id="clear-data-btn" class="btn-danger" style="width: 100%;">
+            <i data-lucide="trash-2"></i>
+            Clear All Data
+          </button>
+          <small class="form-hint" style="margin-top: 8px; color: #EF4444;">This will permanently delete all events, favorites, and settings.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Modal -->
+  <div id="category-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Manage Categories</h2>
+        <button class="btn-icon modal-close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="category-list" class="category-list">
+          <!-- Populated by JS -->
+        </div>
+        <div class="add-category-form">
+          <input type="text" id="new-category-name" placeholder="New category name">
+          <input type="color" id="new-category-color" value="#6366F1">
+          <button type="button" id="add-category-btn" class="btn-primary">
+            <i data-lucide="plus"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Recording Modal -->
+  <div id="recording-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Save Recording</h2>
+        <button class="btn-icon modal-close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="recording-form" class="modal-body">
+        <div class="form-group">
+          <label for="recording-title">What were you working on?</label>
+          <input type="text" id="recording-title" placeholder="Title" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="recording-date">Date</label>
+            <input type="date" id="recording-date" required>
+          </div>
+          <div class="form-group">
+            <label for="recording-start">Start</label>
+            <input type="time" id="recording-start" required>
+          </div>
+          <div class="form-group">
+            <label for="recording-end">End</label>
+            <input type="time" id="recording-end" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="recording-category">Category</label>
+          <select id="recording-category">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="recording-notes">Notes</label>
+          <textarea id="recording-notes" rows="3" placeholder="Add notes..."></textarea>
+        </div>
+
+        <div class="recording-tag">
+          <i data-lucide="clock"></i>
+          <span>This event will be tagged as "Tracked"</span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="recording-discard">Discard</button>
+          <button type="submit" class="btn-primary">Save to Calendar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Event Detail Popup -->
+  <div id="event-popup" class="event-popup hidden">
+    <div class="event-popup-header">
+      <div class="event-popup-category">
+        <span class="popup-category-dot"></span>
+        <span class="popup-category-name"></span>
+      </div>
+      <button class="event-popup-close btn-icon-small">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="event-popup-body">
+      <h3 class="event-popup-title"></h3>
+      <div class="event-popup-meta">
+        <div class="popup-meta-item">
+          <i data-lucide="calendar"></i>
+          <span class="popup-date"></span>
+        </div>
+        <div class="popup-meta-item">
+          <i data-lucide="clock"></i>
+          <span class="popup-time"></span>
+        </div>
+        <div class="popup-meta-item">
+          <i data-lucide="hourglass"></i>
+          <span class="popup-duration"></span>
+        </div>
+      </div>
+      <div class="event-popup-notes hidden">
+        <div class="popup-notes-label">Notes</div>
+        <div class="popup-notes-content"></div>
+      </div>
+      <div class="event-popup-stats">
+        <div class="popup-stat">
+          <div class="popup-stat-value" id="popup-stat-occurrences">0</div>
+          <div class="popup-stat-label">Times this week</div>
+        </div>
+        <div class="popup-stat">
+          <div class="popup-stat-value" id="popup-stat-category-hours">0h</div>
+          <div class="popup-stat-label">Category total</div>
+        </div>
+        <div class="popup-stat">
+          <div class="popup-stat-value" id="popup-stat-tracked"></div>
+          <div class="popup-stat-label">Status</div>
+        </div>
+      </div>
+    </div>
+    <div class="event-popup-footer">
+      <button class="btn-secondary event-popup-edit">
+        <i data-lucide="pencil"></i>
+        Edit
+      </button>
+      <button class="btn-danger event-popup-delete">
+        <i data-lucide="trash-2"></i>
+        Delete
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden file input for upload -->
+  <input type="file" id="file-upload" accept=".json" class="hidden">
+
+  <!-- Scripts -->
+  <script src="js/storage.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/recorder.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
